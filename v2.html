@@ -4883,12 +4883,12 @@ function showTransferPopup(cat, acctName, month){
     <th style="text-align:right;padding:9px 16px;font-size:11px;color:var(--text3)">Jumlah</th>
   </tr></thead><tbody>`;
   transfers.sort((a,b)=>a.date.localeCompare(b.date)).forEach(t=>{
-    const isIn = t.toName===acctName;
+    const isIn = t.toName===acctName, sg=trSign(cat,isIn), good=isDebtCat(cat)?sg<0:sg>0;
     html+=`<tr style="border-bottom:0.5px solid var(--border)">
       <td style="padding:10px 16px;font-size:13px;color:var(--text2)">${t.date}</td>
       <td style="padding:10px 16px;font-size:13px">${t.fromName||'—'}</td>
       <td style="padding:10px 16px;font-size:13px">${t.toName||'—'}</td>
-      <td style="text-align:right;padding:10px 16px;font-size:13px;font-weight:500;font-family:var(--mono);color:${isIn?'var(--green)':'var(--red)'}">${isIn?'+':'-'}Rp ${fmt(t.amount||0)}</td>
+      <td style="text-align:right;padding:10px 16px;font-size:13px;font-weight:500;font-family:var(--mono);color:${good?'var(--green)':'var(--red)'}">${sg>0?'+':'-'}Rp ${fmt(t.amount||0)}${isDebtCat(cat)?` <span style="font-size:10.5px;font-weight:400;color:var(--text3)">${isIn?'bayar utang':'pinjam'}</span>`:''}</td>
     </tr>`;
   });
   html+=`</tbody></table></div></div>`;
@@ -4929,6 +4929,9 @@ function addHistRow(){
 }
 
 // Nilai akun pada suatu bulan = nilai manual terakhir (<= bulan itu) + transfer masuk - transfer keluar sejak bulan itu
+// Akun Hutang: arah transfer terbalik — transfer KE akun hutang = melunasi (utang berkurang), DARI akun hutang = meminjam (utang bertambah)
+const isDebtCat = c => ['hutang','utang'].includes(String(c||'').toLowerCase());
+const trSign = (cat, isIn) => (isIn ? 1 : -1) * (isDebtCat(cat) ? -1 : 1);
 function acctMonthVal(catName, acctName, month){
   const acct = findVisibleItem(catName, acctName);
   if(!acct) return 0;
@@ -4940,7 +4943,7 @@ function acctMonthVal(catName, acctName, month){
   const transfers = (S.transfers||[]).filter(t=>trFor(t,acct.owner));
   const inflow  = transfers.filter(t=>t.toName===acctName   && t.date.slice(0,7)>=lastMonth && t.date.slice(0,7)<=month).reduce((a,t)=>a+(t.amount||0),0);
   const outflow = transfers.filter(t=>t.fromName===acctName && t.date.slice(0,7)>=lastMonth && t.date.slice(0,7)<=month).reduce((a,t)=>a+(t.amount||0),0);
-  return baseVal + inflow - outflow;
+  return isDebtCat(catName) ? baseVal - inflow + outflow : baseVal + inflow - outflow;
 }
 
 function editMonthVal(cat, idx, month){
@@ -4963,8 +4966,8 @@ function editMonthVal(cat, idx, month){
   // Simpan sebagai nilai awal bulan: kurangi transfer bulan itu, supaya angka yang tampil = angka yang diketik
   const net = (S.transfers||[]).reduce((a,t)=>{
     if(t.date.slice(0,7)!==month || !trFor(t,item.owner)) return a;
-    if(t.toName===item.name)   return a+(t.amount||0);
-    if(t.fromName===item.name) return a-(t.amount||0);
+    if(t.toName===item.name)   return a+trSign(cat,true)*(t.amount||0);
+    if(t.fromName===item.name) return a+trSign(cat,false)*(t.amount||0);
     return a;
   },0);
   item.monthValues[month] = newVal - net;
@@ -5040,10 +5043,10 @@ function showAsetMonthDetail(key,itemIdx,month){
     html+=`<div style="border-top:1px solid var(--border);padding-top:12px">
       <div style="font-size:11px;font-weight:600;color:var(--text2);margin-bottom:8px">Transfer bulan ini</div>`;
     transfers.forEach(t=>{
-      const isSetor=t.toName===item.name;
+      const isSetor=t.toName===item.name, debt=isDebtCat(key), sg=trSign(key,isSetor), good=debt?sg<0:sg>0;
       html+=`<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:0.5px solid var(--border);font-size:13px">
-        <span>${t.date} — ${isSetor?'Setor dari '+t.fromName:'Tarik ke '+t.toName}</span>
-        <span style="font-weight:600;color:${isSetor?'var(--green)':'var(--red)'}">${isSetor?'+':'-'}Rp ${fmtS(t.amount)}</span>
+        <span>${t.date} — ${debt?(isSetor?'Bayar utang dari '+t.fromName:'Pinjam, masuk ke '+t.toName):(isSetor?'Setor dari '+t.fromName:'Tarik ke '+t.toName)}</span>
+        <span style="font-weight:600;color:${good?'var(--green)':'var(--red)'}">${sg>0?'+':'-'}Rp ${fmtS(t.amount)}</span>
       </div>`;
     });
     html+=`</div>`;
