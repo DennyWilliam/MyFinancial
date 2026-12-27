@@ -3744,7 +3744,17 @@ function showInvTopups(cat){
   openModal('invTopupModal');
 }
 
+// Pertahankan posisi scroll tabel Investasi (horizontal & vertikal) setiap kali tabel digambar ulang
 function renderInvTrack(){
+  const box = document.getElementById('invTrackBody'); if(!box) return _renderInvTrack();
+  const sc=[...box.querySelectorAll('*')].filter(e=>e.scrollLeft>0).map(e=>e.scrollLeft);
+  const left = sc.length ? Math.max(...sc) : null, winY = window.scrollY;
+  const main = document.querySelector('.main, main'), mainY = main ? main.scrollTop : 0;
+  _renderInvTrack();
+  if(left!==null){ box.querySelectorAll('*').forEach(e=>{ if(e.scrollWidth>e.clientWidth+2 && getComputedStyle(e).overflowX!=='visible') e.scrollLeft=left; }); }
+  window.scrollTo(0,winY); if(main) main.scrollTop=mainY;
+}
+function _renderInvTrack(){
   const box = document.getElementById('invTrackBody'); if(!box) return;
   const D=invSeries(); const {cats,ds,calc,per,tot}=D;
   const rp = n => 'Rp '+fmt(n);
