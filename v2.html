@@ -3696,6 +3696,13 @@ function openInvUpdate(date){
     <div class="modal-sub">Isi nilai terbaru dari aplikasi. <b>Tambahan Modal</b> hanya diisi di hari ada uang baru masuk ke instrumen (kosongkan jika tidak ada; jangan diisi saat hanya memindah Kas ke saham). Kolom Investasi/Kas yang dikosongkan ${edit?'akan dihapus dari tanggal ini':'memakai angka terakhir'}.</div>
     <div style="max-width:200px">${lab('Tanggal')}<input id="iu-date" type="date" min="2026-09-01" value="${val}" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;margin-top:3px"></div>
     ${body}
+    <div style="margin-top:14px;padding:10px 12px;background:#f0f6ff;border:1px solid #d6e6ff;border-radius:10px;font-size:12px;line-height:1.6;color:var(--text2)">
+      <div style="font-weight:700;color:var(--text);margin-bottom:2px">💡 Aturan pencatatan</div>
+      <div>🔁 <b>Ada tarik/setor</b> → dicatat di tanggal kejadian lewat submenu (Saham Indo / Saham Luar / Deposito). Nilai instrumen itu disesuaikan sementara, instrumen lain tetap.</div>
+      <div>📝 <b>Update mingguan</b> → isi nilai real semua instrumen, <b>Tambahan Modal dikosongkan</b>.</div>
+      <div>📅 <b>Transfer & update di hari yang sama</b> → isi nilai real + Tambahan Modal sekaligus di form ini.</div>
+      <div>⚠️ <b>Jangan hapus</b> Tambahan Modal di tanggal transfer — itu yang menjaga ROI tetap benar.</div>
+    </div>
     <div class="modal-foot">${edit?`<button class="btn" style="margin-right:auto;color:var(--red)" onclick="deleteInvUpdate('${date}')">Hapus update</button>`:''}<button class="btn" onclick="closeModal('invUpdModal')">Batal</button><button class="btn btn-primary" onclick="saveInvUpdate(${edit?`'${date}'`:'null'})">Simpan</button></div>
   </div>`;
   openModal('invUpdModal');
